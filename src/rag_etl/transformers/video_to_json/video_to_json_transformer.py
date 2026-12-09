@@ -80,9 +80,15 @@ class VideoToJSONTransformer(BaseTransformer):
                 )
                 self.set_to_cache(resource.path, json_path)
 
+            # The video was read from its stream url, but an external MOOC's
+            # students reach it only through the MOOC, so the resource now
+            # links to the unit holding it when the extractor gave one
+            mooc_page_url = getattr(resource, "mooc_page_url", None)
+
             # Build transformed resource and append it
             new_resource = resource.copy_with(
                 path=str(json_path),
+                url=mooc_page_url or resource.url,
                 mime_type=mt.JSON,
                 processing_method=None,
                 model=None,

@@ -96,11 +96,19 @@ class VideoToFramesTransformer(BaseTransformer):
 
         frame_resources = []
 
+        # An external MOOC's students only reach its videos through the MOOC,
+        # so every frame links to the unit holding the video. That page cannot
+        # open at a given moment, so the frames share one link
+        mooc_page_url = getattr(resource, "mooc_page_url", None)
+
         for frame_path in sorted(frames_path.glob("*.jpg")):
             # The file name is the interval start in seconds, zero padded
             start_seconds = int(frame_path.stem)
 
-            url_to_link = build_entry_url(resource.entry_id, self.mediaspace_url, start_seconds)
+            if mooc_page_url:
+                url_to_link = mooc_page_url
+            else:
+                url_to_link = build_entry_url(resource.entry_id, self.mediaspace_url, start_seconds)
             # is_video set to True
             # TODO: Double check its effect on the pipeline
             frame_resources.append(

@@ -17,13 +17,6 @@ class VideoParser:
     Video Parser for MOOCs.
     """
 
-    def get_video_platform_id(self, video_url: str, youtube_id: str) -> str:
-        if video_url != "":
-            video_platform = "mediaspace"
-        elif youtube_id != "":
-            video_platform = "youtube"
-        return video_platform
-
     def find_transcript(self, root_video: _Element, course_path: str, language: str | None) -> str | None:
         """
         Return the path of the video's subtitle file in the MOOC export.
@@ -67,14 +60,11 @@ class VideoParser:
         tag_metadata: dict,
         language: str | None = None,
         week: int | None = None,
+        mooc_page_url: str | None = None,
     ) -> MOOCResource | None:
         """Parse a MOOC video"""
 
         video_url_name = elem_vertical.get("url_name")
-        youtube_id = elem_vertical.get("youtube_id_1_0")
-        youtube_url = ""
-        if youtube_id:
-            youtube_url = f"https://www.youtube.com/watch?v={youtube_id}"
 
         video_filename = video_url_name + ".xml"
         video_xml_path = Path(course_path) / "video" / video_filename
@@ -88,23 +78,27 @@ class VideoParser:
         except Exception:
             video_title = ""
 
-        switch_video_url = ""
-        for elem in root_video:
-            if elem.tag == "source":
-                switch_video_url = elem.get("src")
-
-        entry_id = extract_entry_id_from_url(switch_video_url)
-        srt_path = self.find_transcript(root_video, course_path, language)
-
-        video_platform = self.get_video_platform_id(video_url=switch_video_url, youtube_id=youtube_id)
-
+        # Only videos hosted on SWITCH/Kaltura are processed: the slides are cut
+        # from the Kaltura entry, so a video without one (YouTube, an edX-hosted
+        # file) has nothing to feed the video chain and is skipped here.
+        # A descriptor may list several sources, so the first that names an
+        # entry wins rather than whichever happens to come last
         video_url = ""
-        if video_platform == "mediaspace":
-            video_url = switch_video_url
-        elif video_platform == "youtube":
-            video_url = youtube_url
-        else:
+        entry_id = None
+        for elem in root_video:
+            if elem.tag != "source":
+                continue
+            source_url = elem.get("src", "")
+            entry_id = extract_entry_id_from_url(source_url)
+            if entry_id:
+                video_url = source_url
+                break
+
+        if not entry_id:
+            logger.warning(f"Skipping video '{video_title}' ({video_url_name}): no SWITCH/Kaltura source")
             return None
+
+        srt_path = self.find_transcript(root_video, course_path, language)
 
         tag_name = "MOOC_VIDEO"
         tag_dict = tag_metadata.get(tag_name)
@@ -118,11 +112,14 @@ class VideoParser:
         mooc_resource_title = vertical_display_name + " - " + video_title
 
         # The week is inherited by every slide cut from this video, while the
-        # numbering itself is not: a slide is identified by its timestamp
+        # numbering itself is not: a slide is identified by its timestamp.
+        # url stays the stream the video is read from; the page students are
+        # sent to travels apart in mooc_page_url
         return MOOCResource(
             source="mooc",
             title=mooc_resource_title,
             url=video_url,
+            mooc_page_url=mooc_page_url,
             path=str(video_xml_path),
             mime_type=mt.MP4,
             is_video=True,

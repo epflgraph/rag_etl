@@ -111,6 +111,7 @@ class CourseParser:
         language: str | None = None,
         untagged_documents: UntaggedDocuments | None = None,
         asset_base_url: str | None = None,
+        unit_base_url: str | None = None,
         first_week_chapter: int | None = None,
         week_count: int | None = None,
     ) -> list[MOOCResource]:
@@ -145,6 +146,7 @@ class CourseParser:
                     week=week,
                     assets_map=assets_map,
                     asset_base_url=asset_base_url,
+                    unit_base_url=unit_base_url,
                     untagged_documents=untagged_documents,
                     tag_metadata=tag_metadata,
                     language=language,

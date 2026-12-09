@@ -24,6 +24,7 @@ class VerticalParser:
         elem_vertical: _Element,
         assets_map: dict[str, str],
         asset_base_url: str | None = None,
+        unit_base_url: str | None = None,
         untagged_documents: UntaggedDocuments | None = None,
         week: int | None = None,
         tag_metadata: dict | None = None,
@@ -41,6 +42,13 @@ class VerticalParser:
             return []
 
         vertical_display_name = root_vertical.get("display_name", " ")
+
+        # The page of the published course this unit is shown on, set only
+        # for a course whose videos must link back into the MOOC
+        if unit_base_url:
+            unit_url = f"{unit_base_url}{vertical_url_name}"
+        else:
+            unit_url = None
 
         # A page that holds a video already has its slides indexed frame by
         # frame, each linking to its own moment, so any document it also
@@ -92,6 +100,7 @@ class VerticalParser:
                     tag_metadata=tag_metadata,
                     language=language,
                     week=week,
+                    mooc_page_url=unit_url,
                 )
                 # Append the returned resource
                 if video_resource is not None:

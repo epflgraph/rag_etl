@@ -318,3 +318,25 @@ def asset_base_url_from_course_url(course_url: str) -> str | None:
         return None
 
     return f"{parsed.scheme}://{parsed.netloc}/asset-v1:{match.group(1)}+type@asset+"
+
+
+def unit_base_url_from_course_url(course_url: str) -> str | None:
+    """
+    Return the prefix that, followed by a unit's url_name, links to that unit
+    of the published course, read from the address of the course itself.
+
+    The link is the LMS's jump_to route, which only needs the unit's own id
+    and redirects to the page the student sees, as in
+    "https://courseware.epfl.ch/courses/course-v1:EPFL+mems+2023/jump_to/block-v1:EPFL+mems+2023+type@vertical+block@<url_name>".
+    """
+
+    parsed = urlparse(course_url)
+    match = COURSE_KEY.search(course_url)
+
+    if not (parsed.scheme and parsed.netloc and match):
+        logger.warning(f"No course key in {course_url}, so units cannot be linked")
+        return None
+
+    course_key = match.group(1)
+
+    return f"{parsed.scheme}://{parsed.netloc}/courses/course-v1:{course_key}/jump_to/block-v1:{course_key}+type@vertical+block@"

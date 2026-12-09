@@ -45,6 +45,9 @@ from rag_etl.courses.math111c import MATH111cCourse
 from rag_etl.courses.emba import EMBACourse
 from rag_etl.courses.math111e import MATH111eCourse
 from rag_etl.courses.math101d import MATH101dCourse
+from rag_etl.courses.dsp1 import DSP1Course
+from rag_etl.courses.dsp2 import DSP2Course
+from rag_etl.courses.dsp3 import DSP3Course
 
 __all__ = [
     "BaseCourse",
@@ -93,4 +96,7 @@ __all__ = [
     "EMBACourse",
     "MATH111eCourse",
     "MATH101dCourse",
+    "DSP1Course",
+    "DSP2Course",
+    "DSP3Course",
 ]

@@ -7,10 +7,12 @@ from rag_etl.transformers import (
     BaseTransformer,
     PDFToMarkdownTransformer,
     SplitPagesTransformer,
-    VideoToJSONTransformer,
     ExtractZipTransformer,
     SplitExercisesTransformer,
     JupyterToMarkdownTransformer,
+    VideoToFramesTransformer,
+    ImageToMarkdownTransformer,
+    MergeSlideTranscriptTransformer,
 )
 
 from rag_etl.loaders import BaseLoader, ContentMetadataLoader
@@ -52,13 +54,13 @@ class DSP1Course(BaseCourse):
             "type": "theory",
             "subtype": "video_lecture",
             "one_chunk_per_page": False,
-            "one_chunk_per_doc": False,
+            "one_chunk_per_doc": True,
             "pdf_to_markdown": False,
             "split_exercises": False,
             "is_video": True,
-            "is_gemini_processed_video": True,
-            "processing_method": "gemini",
-            "model": "gemini-2.5-pro",
+            "is_gemini_processed_video": False,
+            "processing_method": None,
+            "model": None,
         },
     }
 
@@ -110,14 +112,22 @@ class DSP1Course(BaseCourse):
 
     @property
     def transformers(self) -> list[BaseTransformer]:
-        """Videos into JSON with Gemini, then documents into Markdown."""
+        """Documents into Markdown, then videos into one Markdown slide each with its transcript."""
         return [
-            VideoToJSONTransformer(cache=self.course_code),
             ExtractZipTransformer(cache=self.course_code),
             JupyterToMarkdownTransformer(cache=self.course_code),
             PDFToMarkdownTransformer(type_subtypes=self.pdf_to_markdown_type_subtypes, cache=self.course_code),
             SplitPagesTransformer(type_subtypes=self.page_split_type_subtypes, cache=self.course_code),
             SplitExercisesTransformer(type_subtypes=self.split_exercises_type_subtypes, cache=self.course_code),
+            # Slide changes from GraphAI, one frame per slide cut with ffmpeg
+            VideoToFramesTransformer(
+                cache=self.course_code,
+                language=self.course_info["course_language"],
+            ),
+            # Each frame read by the RCP vision model
+            ImageToMarkdownTransformer(cache=self.course_code),
+            # The subtitles spoken over each slide appended to it
+            MergeSlideTranscriptTransformer(cache=self.course_code),
         ]
 
     @property

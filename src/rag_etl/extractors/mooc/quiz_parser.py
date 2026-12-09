@@ -101,9 +101,7 @@ class QuizParser:
         quiz_md_path.write_text(quiz_md_text, encoding="utf-8")
         quiz_sol_md_path.write_text(quiz_sol_md_text, encoding="utf-8")
 
-        # We split the quiz between quiz and quiz with solutions for keeping the structure of
-        # assignment vs solution used by Tutor Bot
-        number_str = extract_number(resource_title)
+        number_str = extract_number(quiz_data.display_name) or extract_number(vertical_display_name)
 
         # Quiz
         quiz_res: MOOCResource = MOOCResource(

@@ -190,10 +190,10 @@ class HtmlParser:
         Return every document linked from the page, with the tag written beside it.
 
         A page lists several files under one heading and tags each of them
-        separately, so the tag is read from the paragraph the link sits in
-        rather than from the page. The same href appears twice in a paragraph
-        whenever the tag and the label were made into two links, so it is
-        returned once.
+        separately, so the tag is read from the paragraph or list item the link
+        sits in rather than from the page. The same href appears twice in a
+        paragraph whenever the tag and the label were made into two links, so
+        it is returned once, with the first tag found for it.
 
         Returns:
             list[tuple[str, str | None]]: (href, raw tag) in page order, the
@@ -202,19 +202,25 @@ class HtmlParser:
 
         tagged: dict[str, str | None] = {}
 
-        for paragraph in soup.find_all("p"):
-            tag, _ = split_tag_text(paragraph.get_text())
+        for anchor in soup.find_all("a"):
+            href = anchor.get("href")
+            if not href:
+                continue
 
-            for anchor in paragraph.find_all("a"):
-                href = anchor.get("href")
-                if not href:
-                    continue
+            if not href.lower().split("?")[0].endswith(extensions):
+                continue
 
-                if not href.lower().split("?")[0].endswith(extensions):
-                    continue
+            # The closest block wins, so a paragraph inside a list item is read
+            # on its own rather than with its neighbours
+            block = anchor.find_parent(["p", "li"])
+            if block is None:
+                continue
 
-                if href not in tagged:
-                    tagged[href] = tag
+            # The first tag found for a file is kept, so a file listed untagged
+            # in one place and tagged further down still gets its tag
+            if tagged.get(href) is None:
+                tag, _ = split_tag_text(block.get_text())
+                tagged[href] = tag
 
         return list(tagged.items())
 
